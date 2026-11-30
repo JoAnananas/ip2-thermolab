@@ -807,7 +807,7 @@ Jouw antwoord.
 
 ```python tags=["NB1_botsingsvoorwaarde"]
 # Define a class for a particle
-
+import numpy as np
 # Maken van de class met botsing
 class ParticleClass:
     def __init__(self, m, v, r, R):
