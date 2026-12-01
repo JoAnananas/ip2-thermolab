@@ -165,7 +165,15 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-    ### YOUR CODE HERE ###
+    for i in range(N):
+        vx = 0
+        vy = np.random.uniform(-V_0, V_0)   
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
+
+create_uniform_particles(particles)
+speedcheck=np.array([p.v for p in particles])
+print(speedcheck[0:10])
 ```
 
 
@@ -175,12 +183,70 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```
 
 ```python tags=["NB4_numsteps"]
-# Jouw antwoord
+#nice and inefficient way to compute the taken steps for 1 particle to track the length the box twice
+def calculate_num_steps(particles, n_crossings):
+    global counter
+    distance_tracked=0
+    counter=0
+    v_slow = np.max(np.abs([p.v[1] for p in particles]))
+    for i in range(100000000):
+        distance_tracked=distance_tracked+DT*v_slow
+        counter=counter+1
+        if n_crossings * BOX_SIZE_0 <= distance_tracked:
+            break    
+    return counter, v_slow
+print(calculate_num_steps(particles,2))
 
-#def calculate_num_steps():
-#    return ...
+#adding horizontal and vertical kinetic energy splits to the particle class properties.
+class ParticleClass:
+    def __init__(self, m, v, r, R):
+        """ maakt een deeltje (constructor) """
+        self.m = m                         
+        self.v = np.array(v, dtype=float)  
+        self.r = np.array(r, dtype=float)  
+        self.R = R
 
-### YOUR CODE HERE ###
+    def update_position(self):
+        """ verandert positie voor één tijdstap """
+        self.r += self.v * DT 
+            
+    @property
+    def momentum(self):
+        return self.m * self.v
+
+    @property
+    def kin_energy(self):
+        return 1/2 * self.m * np.dot(self.v, self.v)
+    
+    @property
+    def kin_energy_hor(self):
+        return 1/2 * self.m * np.dot(self.v[0], self.v[0])
+    
+    @property
+    def kin_energy_ver(self):
+        return 1/2 * self.m * np.dot(self.v[1], self.v[1])
+
+
+create_uniform_particles(particles)
+
+kin_energy=[]
+kin_energy_hor=[]
+kin_energy_ver=[]
+for i in range(counter):
+    take_time_step(particles)
+    kin_energy_hor=np.append(kin_energy_hor,np.mean([p.kin_energy_hor for p in particles]))
+    kin_energy_ver=np.append(kin_energy_ver,np.mean([p.kin_energy_ver for p in particles]))
+    kin_energy=np.append(kin_energy,np.mean([p.kin_energy for p in particles]))
+counter_array=np.linspace(0,counter,counter)
+
+plt.figure()
+plt.plot(counter_array,kin_energy_hor)
+plt.plot(counter_array,kin_energy_ver)
+plt.plot(counter_array,kin_energy)
+plt.xlabel('amount of time steps taken')
+plt.ylabel('Kinetic Energy J')
+
+print('the total kinetic energy is',np.mean(kin_energy))
 ```
 
 <!-- #region tags=[] -->
@@ -196,6 +262,7 @@ Om de snelheidsverdeling van de deeltjes te bepalen kan je gebruik maken van de 
 <!-- #endregion -->
 
 ```python
+num_steps=100
 particles = []
 
 create_uniform_particles(particles)
@@ -348,30 +415,46 @@ Maak een fit van het histogram dat je hierboven hebt gemaakt en haal hieruit de 
 ```
 
 ```python tags=["NB4_maxwell2d"]
-# Jouw antwoord
-
 particles = []
-num_bins = 20
-tot_counts = np.zeros(num_bins, dtype=float)
-
-plt.figure()
-plt.xlabel('Speed')
-plt.ylabel('Count')
-
 create_uniform_particles(particles)
+
+num_bins = 20
+tot_counts = np.zeros(num_bins)
+n_snap = 0 #houdt snapshots bij ipv hardcoded 20
 
 for i in range(5000):
     take_time_step(particles)
-    if i % 250 == 0:
+    if i % 250 == 0 and i >= 1000:           # skip the start, until the gas is in equilibrium
         speeds = [np.linalg.norm(p.v) for p in particles]
-        partial_counts, bins = np.histogram(speeds, bins=num_bins, density='True', range=[0,3*V_0])
-        tot_counts += partial_counts
+        counts, bins = np.histogram(speeds, bins=num_bins, density=True, range=[0, 3*V_0])
+        tot_counts += counts
+        n_snap += 1
 
-norm_counts = tot_counts / 20
+norm_counts = tot_counts / n_snap
+centers = 0.5*(bins[1:] + bins[:-1]) #maakt de centrale waardes voor de fit
 
-def maxwell2d(v,a):
-### YOUR CODE HERE ###
+def maxwell2d(v, a):
+    return 2*a*v*np.exp(-a*v**2)
+
+val, cov = curve_fit(maxwell2d, centers, norm_counts, p0=[1/np.mean(np.array(speeds)**2)])
+a = val[0]
+
+plt.stairs(norm_counts, bins, fill=True)
+plt.plot(centers, maxwell2d(centers, a), 'r',label='fitline')
+plt.legend()
 ```
+
+```python
+V_UNIT=100
+k=1.380649e-23
+m=1e-26
+T=m/((a/V_UNIT**2)*k*2)
+T_unc=np.sqrt(np.diag(cov))
+print(f'the temperature is: {T} +- {T_unc[0]} Kelvin')
+```
+
+1 kelvin is weer veel te laag maar komt wel redelijk overeen met wat we in NB3 zagen waar de berekende temperatuure 3 kelvin was. dus in dat continuiteits aspect klopt deze berekening. ik zal met andere mensen even goed moeten kijken naar mijn gekozen unit waardes.
+
 
 ```{exercise}
 :label: ex-boltzmann-4
