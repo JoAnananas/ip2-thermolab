@@ -535,7 +535,29 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 
 ```{solution} ex-druktemp9b
 Geef hier de relatie tussen de constanten...
-### YOUR CODE HERE ###
+In 3D zijn er drie vrijheidsgraden. Door symmetrie geldt:
+<v_x²> = <v²>/3.
+
+Hiermee wordt de druk:
+
+P = (mN/V) * <v²>/3
+
+Uit de temperatuurformule met f = 3 volgt:
+
+m<v²> = 3kT
+
+Invullen geeft:
+
+P = NkT/V
+
+Dus:
+
+PV = NkT
+
+Vergelijken met de macroscopische ideale gaswet PV = nRT,
+en gebruikmakend van N = nN_A, volgt:
+
+R = N_A * k
 ```
 
 
