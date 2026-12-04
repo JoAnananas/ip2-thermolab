@@ -95,9 +95,6 @@ In de python cell hieronder staan enkele waarden gegeven. Het aantal deeltjes $N
 ```{solution} ex-recap-3
 #Antwoord vraag 3:
 #Radius is:
-V=V_molecuul
-R=np.sqrt(V/np.pi) # aannemend dat het een bal is
-print(R)
 #Of we gebruiken de ribbe=1.59nm
 R_froml=0.5*L
 print(R_froml)
@@ -139,20 +136,16 @@ print(f'v={v}m/s')
 ```python
 #Antwoord vraag 3:
 #Radius is:
-V=V_molecuul
-R=np.sqrt(V/np.pi) # aannemend dat het een bal is
-print(R)
-#Of we gebruiken de ribbe=1.59nm
 R_froml=0.5*L
 print(R_froml)
 ```
 
 ```python tags=["NB2_init"] editable=true slideshow={"slide_type": ""}
-BOX_SIZE_0 = 10                # Hoogte en lengte startvolume (m)
+BOX_SIZE_0 = 10                # Hoogte en lengte startvolume (nm)
 N = 40                         # Aantal deeltjes (kwantiteit)
-V_0 = 1                        # Startsnelheid van deeltjes (m/s)
-RADIUS = 0.3                   # Straal van moleculen (m)
-DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen (t)
+V_0 = 1                        # Startsnelheid van deeltjes (me*2/s)
+RADIUS = 0.3                   # Straal van moleculen (nm)
+DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen (t*(1e-9/410))
 #Door de radius en snehlheid te betrekken tot de dt wordt voorkomen dat botsingen gebeuren binnen de intervallen
 ```
 

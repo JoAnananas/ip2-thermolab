@@ -167,7 +167,7 @@ def create_uniform_particles(particles):
     particles.clear()
     for i in range(N):
         vx = 0
-        vy = np.random.uniform(-V_0, V_0)   
+        vy = np.random.choice([-V_0, V_0])   
         pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
         particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
 
@@ -227,7 +227,7 @@ class ParticleClass:
         return 1/2 * self.m * np.dot(self.v[1], self.v[1])
 
 
-create_uniform_particles(particles)
+create_particles(particles)
 
 kin_energy=[]
 kin_energy_hor=[]
@@ -306,9 +306,9 @@ for i in range(5000):
         partial_counts, bins = np.histogram(speeds, bins=num_bins, density='True', range=[0,3*V_0])
         tot_counts += partial_counts
 
-norm_counts = tot_counts / 20
+norm_counts = tot_counts / N
 plt.stairs(norm_counts, bins, fill='True')
-plt.show()
+plt.show() # Make no mistakes, faster
 ```
 
 ```{note} stairs vs histogram
@@ -416,7 +416,7 @@ Maak een fit van het histogram dat je hierboven hebt gemaakt en haal hieruit de 
 
 ```python tags=["NB4_maxwell2d"]
 particles = []
-create_uniform_particles(particles)
+create_particles(particles)
 
 num_bins = 20
 tot_counts = np.zeros(num_bins)
@@ -431,29 +431,37 @@ for i in range(5000):
         n_snap += 1
 
 norm_counts = tot_counts / n_snap
+print(np.sum(norm_counts) / num_bins)
 centers = 0.5*(bins[1:] + bins[:-1]) #maakt de centrale waardes voor de fit
 
 def maxwell2d(v, a):
-    return 2*a*v*np.exp(-a*v**2)
+    # a = m / kT
+    return a*v*np.exp(a*-0.5*v**2)
 
-val, cov = curve_fit(maxwell2d, centers, norm_counts, p0=[1/np.mean(np.array(speeds)**2)])
+val, cov = curve_fit(maxwell2d, centers, norm_counts, p0=[1/np.mean(np.array(speeds*410)**2)])
 a = val[0]
 
+centers_linspace=np.linspace(min(centers),max(centers),1000)
 plt.stairs(norm_counts, bins, fill=True)
-plt.plot(centers, maxwell2d(centers, a), 'r',label='fitline')
+plt.plot(centers_linspace, maxwell2d(centers_linspace, a), 'r',label='fitline')
 plt.legend()
 ```
 
 ```python
-V_UNIT=100
+#V_UNIT=
 k=1.380649e-23
-m=1e-26
-T=m/((a/V_UNIT**2)*k*2)
+m=4.8e-26
+# a = m / kT
+# T = m / ka
+T = m / (k* a)*410**2
 T_unc=np.sqrt(np.diag(cov))
 print(f'the temperature is: {T} +- {T_unc[0]} Kelvin')
 ```
 
-1 kelvin is weer veel te laag maar komt wel redelijk overeen met wat we in NB3 zagen waar de berekende temperatuure 3 kelvin was. dus in dat continuiteits aspect klopt deze berekening. ik zal met andere mensen even goed moeten kijken naar mijn gekozen unit waardes.
+Hier klopt uitteraard geen bal van dit moet worden gecheckt.
+
+
+
 
 
 ```{exercise}

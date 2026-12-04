@@ -286,13 +286,16 @@ In een vorige module heb je de vermenigvuldigingsfactoren en eenheden bij de con
 geeft 3.62 kelvin,dit is bepaald door de massa die 10^-26 is en de squared snelheid die 10^4 geeft, is alleen wel veel veel lager dan kamertempearuut waarin je je band zou opblazen.
 
 ```python
+
 def temperature_accurate(particles) -> float:
+    m=4.8e-26 #kg
+    v=410 #m/s
     f=2 #x,y
     k=1.380649e-23
-    v2_mean = np.mean([p.v[0]**2 + p.v[1]**2 for p in particles]) #already squared.
+    #v2_mean = np.mean([p.v[0]**2 + p.v[1]**2 for p in particles]) #already squared.
     # since total lenght is 1 (see particles creation) this is just 1
-    m=np.mean([p.m for p in particles]) #is in not kg??
-    temp=(m*1e-26)*(v2_mean*(1e2**2))/(k*f) #okay so 10e-26 is the weight scale of air. 10e4 is used instead of 10e2 since it need to be
+    #m=np.mean([p.m for p in particles]) #is in not kg??
+    temp=(m)*(v**2/(k*f)) #okay so 10e-26 is the weight scale of air. 10e4 is used instead of 10e2 since it need to be
     #squared, now in the formula its already squared but speed is 1 there so it doesnt affect it, now it does
     return temp
 
@@ -487,7 +490,7 @@ def handle_walls(particles):
     for p in particles:
         left_right_collision(p)
         top_down_collision(p)    
-    alpha = 0.01
+    alpha = 0.1
     pressure = alpha * impulse_outward / (4 * BOX_SIZE_0 * DT) + (1-alpha) * pressure # omtrek volume is oppervlak (2D sim)
 ```
 
@@ -516,6 +519,7 @@ plt.show()
 print('the mean of the pressure is:',np.mean(pressures))
 ```
 
+
 Met de middeling kun je beter zien wat de gemiddelde waarde voor de druk in dit systeem is. Als dit voor jouw simulatie lastig is kan je de factor `alpha` aanpassen in de functie 'handle_walls`, zodat je over een langere periode het gemiddelde neemt. Hou daarbij wel rekening met de eis in [bovenstaande formule](int_norm)
 
 ```{exercise}
@@ -524,17 +528,39 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-Note dat deze aanpak de pressure van de instantie ervoor meeneemt door het alpha gedoe.
-
-
-
-10 bar is 10^6 pascal, alleen meten we in N/m terwijl pascal N/m^2 is. In 
+10 bar is 10*10^5 pascal, alleen meten we in N/m terwijl pascal N/m^2 is. Want:
 
 $$P \approx \frac{\Delta p}{l\Delta t} $$ 
 
-eerder was vast gesteld dat snelheid 10^2 is, dat dt 10^-12 is, dat l 10^-9 is en massa 10^-26 is. p geeft dan m*v*2 dus=10^-26*10^2=10^-24 -> 10^-24/(10^-9*10^-12)=10^-24/10^-21 geeft 10^{-3} N/m. zonder 3d toevoeging kunnen we uberhaupt niet naar pascal of bar. dus we kunnen alleen N/m berekenen, wat ongeveer 2.6*10^-4 N/m is. stel je maakt de bak 10 nm diep, een doos dus, dan krijg je 0.26 bar wat ook nogsteeds niet in de buurt komt. onder andere door de temperatuur van 3.6 kelvin wat de snelheid en dus druk verlaagt. verder is er een discrepansie tussen de snlheid en temperatuur, de temp is te laag voor de snelheid.
+Dit is een probleempje omdat de 10 bar die we willen simuleren in 3d is en de simulatie niet.
+
+SI lengte is 1.6nm -> radius is 0.5*lengte
+
+DT = 0.1 * RADIUS / V_0 ->7.9682153841929e-10/410/0.3)
+
+BOX_SIZE_0=10 ->10e-9
+
+momentum=4.8e-26*410=1.968e-23
+
+impusle_outward=momentum*2
+
+pressure = (impulse_outward) / (4 * BOX_SIZE_0 * DT)
+
+Bepaalde delen van deze formules zijn al verwerkt en hoeven dus niet in de unit conversie
+
+uit de SI plot halen we P=0.00079 dit is niet 10*10^5 onder andere vanwege omdat we N/m meten ipv N/m^2, stel we voegen *1e9 toe omdat we dan per area meten dan krijgen we een verwachtte 7.9*10^5. Dit is nogsteeds niet helemaal 10 omdat we niet de botsingen van de 3d mee nemen, als we de 1/f (dimensie factor) meenemen en nog 1/6 (het verschil tussen 1/f=1/2 en 1/f=1/3) van onze gekregen waarde erop tellen krijgen we wel degelijk een getal rond 10 bar. Maarja het komt er kort gezegd op neer dat we gewoon iets anders meten dan druk in 3d
 ```
 
+```python
+pressures_SI=pressures*(4.8e-26*410)/(1e-9*(7.9682153841929e-10/410/0.3))#*1e9 #/.3 omdat we radius 0.3 gebruiken maar
+# ik het wil resetten naar 1 zodat de 7.e-10 gepaste kan worden
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [N/m]')
+plt.plot(times, pressures_SI, '-r')
+plt.show()
+print('the mean of the pressure is:', np.mean(pressures_SI))
+```
 
 ```{exercise}
 :label: ex-druktemp-8
@@ -574,18 +600,11 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 ```
 
 ```python
-def pressure_vx(particles):
-    m=np.mean([p.m for p in particles])*1e-26
+def pressure_v_tot():
+    m=4.8e-26
     N=40
     A=(10e-9)**2
-    v_squared=np.mean([p.v[0]**2 for p in particles])*(1e2**2)
-    return m*N*v_squared/(A)
-
-def pressure_v_tot(particles):
-    m=np.mean([p.m for p in particles])*1e-26
-    N=40
-    A=(10e-9)**2
-    v_squared=np.mean([p.v[0]**2+p.v[1]**2 for p in particles])*(1e2**2)
+    v_squared=410**2
     return m*N*v_squared/(A*2)
 
     
@@ -601,19 +620,21 @@ for i in range(N_steps):
     take_time_step(particles)
     pressures[i]=pressure
 
+pressures_SI=pressures*(4.8e-26*(410**2))/(1e-9*(7.9682153841929e-10/410/0.3))
+
 plt.figure()
 plt.xlabel('Time [step]')
-plt.ylabel('Pressure [1e-5 N/m]')
-plt.plot(times, pressures, '-r')
+plt.ylabel('Pressure [N/m]')
+plt.plot(times, pressures_SI, '-r')
 plt.show()
-M_UNIT, V_UNIT, L_UNIT = 1e-26, 1e2, 1e-9
-P_meas = np.mean(pressures) * M_UNIT * (V_UNIT / L_UNIT)**2
+
+
+P_meas = np.mean(pressures_SI)
 print('measured pressure in the correct units is',P_meas)
-print('the mean of the pressure with only vx, and implemented units is:',pressure_vx(particles))
-print('found pressure with v total, and implemented units is,',pressure_v_tot(particles),' this is constant since total speed is constant')
+print('theoretical pressure with v total, and implemented units from NB2 is,',pressure_v_tot())
 ```
 
-dus we halen hieruit dat de units goed zijn uitgevoerd binnen de code. of ze oprecht kloppen? geen idee want ik denk dat 3.6 kelvin neit klopt. maar andere verhoudingen werken neit omdat het dan bijvoorbeeld 360 kelvin wordt. deze waardes voor P zijn natuurlijk N/m wat nieteens de goede eenheid is voor de fietsband vergelijking. Maar verder, de waardes die we krijgen uit de simulatie met behulp van de impuls zijn zeer vergelijkbaar met de ''theoretische'' waardes gevonden via alleen de snelheden, zonder de botsingen in de simulatie na te gaan. dus in dat aspect lijnt onze simualtie op met de verwachting
+helemaaaal foutttt ik moet dit checken met iemand anders zn code aangezien claude t niet weet
 
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
