@@ -209,7 +209,7 @@ $$
 Hierbij is 
 
 - $k$ de constante van Boltzmann ($1.380649\times10^{-23} \mathrm{ JK}^{-1}$)
-- $f$ het aantal vrijheidsgraden (het aantal dimensies waarin het gas kan bewegen)
+- $f$ het aantal vrijheidsgraden (het aantal dimensies waarin het gas kan bewegen) FREEDOM RAAAAHHHHH LBS FT
 - $T$ de temperatuur (in $\mathrm{kelvin}$)
 - $m$ de massa van de deeltjes (in $\mathrm{kg}$)
 - $v$ de snelheid van de deeltjes (in $\mathrm{ms}^{-1}$)
@@ -222,13 +222,18 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 
 ```python tags=["NB3_tempfun"]
 def temperature(particles) -> float:
-    temp = 0.0 
-    ### YOUR CODE HERE ###
+    k =1.380649*10**-23
+    f = 2
+
+    mean_v = np.mean([p.v[0]**2 + p.v[1]**2 for p in particles])
+    
+    temp = ((particles[0].m)/(k*f))*mean_v
     return temp
+print(temperature(particles))
 ```
 
 <!-- #region tags=[] -->
-```{exercise} Temperatuurplot
+### ```{exercise} Temperatuurplot
 :label: ex-druktemp-2
 
 Gebruik deze functie om een simulatie te maken waarin je de temperatuur als functie van de tijdstap voor 100 tijdstappen plot.
@@ -245,14 +250,14 @@ times = np.linspace(1, 100, 100)
 create_particles(particles)
 for i in range(100):
     take_time_step(particles)
-    # vastleggen van temperatuur per tijdstap
-    ### YOUR CODE HERE ###
+    temperatures[i] = temperature(particles)
 
 plt.figure()
-plt.xlabel('Time')
-plt.ylabel('Temperature')
-# plotten van tijd tegen temperatuur
-### YOUR CODE HERE ###
+plt.xlabel('Time(s)')
+plt.ylabel('Temperature(K)')
+
+plt.plot(times, temperatures)
+
 plt.show()
 ```
 
@@ -343,11 +348,16 @@ Wat zou je als verklaring hiervoor geven?
 <!-- #endregion -->
 
 ```python tags=["NB3_plot_pres"]
+N = 400
 particles = []
 pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
 
-### YOUR CODE HERE ###
+create_particles(particles)
+
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
 
 plt.figure()
 plt.xlabel('Time [step]')
@@ -356,7 +366,8 @@ plt.ylabel('Pressure [a.u.]')
 plt.plot(times, pressures, '-r')
 
 plt.show()
-
+# want er botst niet altijd iets tegenb de wand
+N = 40
 ```
 
 <!-- #region tags=[] -->
@@ -377,7 +388,23 @@ Zet je initiële waarden weer terug.
 
 ```python tags=[]
 ### YOUR CODE HERE ###
+particles = []
+pressures = np.zeros(100, dtype=float)
+times = np.linspace(1, 100, 100)
 
+create_particles(particles)
+
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
 ```
 
 Een goedkoper alternatief bestaat uit het middelen van de druk over de tijd.
@@ -418,15 +445,30 @@ Kopieer nu je code voor de simulatie waarin je de druk als functie van de tijd h
 
 ```python
 particles = []
-N_steps = 500 
+N_steps = 500
 pressures = np.zeros(N_steps, dtype=float)
 
 times = np.linspace(1, N_steps, N_steps)
 
 create_particles(particles)
 
-### YOUR CODE HERE ###
+particles = []
+pressures = np.zeros(100, dtype=float)
+times = np.linspace(1, 100, 100)
 
+create_particles(particles)
+
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
 ```
 
 Met de middeling kun je beter zien wat de gemiddelde waarde voor de druk in dit systeem is. Als dit voor jouw simulatie lastig is kan je de factor `alpha` aanpassen in de functie 'handle_walls`, zodat je over een langere periode het gemiddelde neemt. Hou daarbij wel rekening met de eis in [bovenstaande formule](int_norm)
@@ -437,7 +479,7 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-### YOUR CODE HERE ###
+fietsband is 3d en deze simulatie is maar 2d en ook moet het op 10 pascal komen maar er zijn maar 40 deeltjes
 ```
 
 
@@ -449,7 +491,7 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 ```
 
 ```{solution} ex-druktemp-8
-### YOUR CODE HERE ###
+het gaat exponentieel terug richting nul over een periode en het is het gemiddelde doordat het het dus naar beneden gaat gemiddeld door de tijd want p_(i-1) pakt de druk en de tijd en daarvan het gemiddelde door dat het die keer daarna het het weer pakt en dan bijvoorbeeld het gemiddelde van 3 stappen neemt maar exponentieel minder
 ```
 
 
@@ -479,7 +521,7 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 ```
 
 ```python
-### YOUR CODE HERE ###
+0.2
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
